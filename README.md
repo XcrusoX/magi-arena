@@ -1,20 +1,23 @@
 # magi-arena
-cat << 'EOF' > README.md
-# MAGI-ARENA
 
-A bare-metal, multithreaded OS-level memory compositor written in `unsafe` Rust.
+Thread-safe bump memory arena and worker pool written in Rust using `std::alloc` and `Arc<Mutex<MemoryArena>>`.
+
+## Usage
+
+```bash
+cargo test
+cargo run
+```
+
+## Build
+
+```bash
+git clone https://github.com/XcrusoX/magi-arena.git
+cd magi-arena
+cargo build --release
+```
 
 ## Architecture
-Designed to bypass standard Rust memory abstractions, this system requests uninitialized physical RAM directly from the Linux kernel. It orchestrates raw memory access across native hardware CPU cores using atomic reference counting and mutual exclusion over raw silicon.
 
-**Core Systems:**
-- `CompositorPool`: Native OS hardware thread manager.
-- **MAGI-01 BALTHASAR**
-- **MAGI-02 MELCHIOR**
-- **MAGI-03 CASPAR**
-
-## Technical Specifications
-- **Memory Tracking**: `NonNull<u8>` raw pointer manipulation.
-- **Allocation**: Direct OS syscalls via `std::alloc`.
-- **Concurrency**: Forced compiler safety bypass (`unsafe impl Send/Sync`) for bare-metal thread execution.
-- **Lifecycle**: Zero-leak manual physical memory deallocation via custom `Drop` trait.
+- **`MemoryArena`:** Allocates a single backing buffer via `std::alloc::alloc` (guarding against zero-sized layouts), serves aligned blocks via bump allocation, and frees the buffer on `Drop`.
+- **`CompositorPool`:** Spawns MAGI worker threads (`BALTHASAR`, `MELCHIOR`, `CASPAR`, and auxiliary workers) sharing the arena behind `Arc<Mutex<MemoryArena>>` and joins them cleanly on `shutdown`.
